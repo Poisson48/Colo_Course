@@ -59,20 +59,26 @@ int main(int argc, char *argv[])
     QDesktopServices::setUrlHandler(QStringLiteral("colocourse"),
                                     &controller, "handleJoinUrl");
 
-    // SPEC §8 : au retour au premier plan, rattrapage immédiat — Android a pu tuer
-    // la socket pendant la mise en veille, et toutes les listes doivent être
-    // re-souscrites (multi-canaux).
-    QObject::connect(&app, &QGuiApplication::applicationStateChanged,
-                     &controller, &app::AppController::onApplicationStateChanged);
-
-    QObject::connect(&app, &QCoreApplication::aboutToQuit,
-                     &controller, &app::AppController::shutdown);
-
     // Types du scanner, dans le même module QML que les écrans (URI ColoCourse).
     // Sans Qt Multimedia, ScanPage.qml n'est pas embarquée : son Loader échoue
     // proprement et l'appairage se fait par lien.
     app::Permissions permissions;
     qmlRegisterSingletonInstance("ColoCourse", 1, 0, "Permissions", &permissions);
+
+    // SPEC §8 : au retour au premier plan, rattrapage immédiat — Android a pu tuer
+    // la socket pendant la mise en veille, et toutes les listes doivent être
+    // re-souscrites (multi-canaux). Même retour pour la caméra : l'utilisateur
+    // revient peut-être des réglages système où il vient de l'accorder.
+    QObject::connect(&app, &QGuiApplication::applicationStateChanged,
+                     &controller, [&controller, &permissions](Qt::ApplicationState state) {
+        controller.onApplicationStateChanged(state);
+        if (state == Qt::ApplicationActive)
+            permissions.refreshCamera();
+    });
+
+    QObject::connect(&app, &QCoreApplication::aboutToQuit,
+                     &controller, &app::AppController::shutdown);
+
 #ifdef COLO_HAS_CAMERA
     qmlRegisterType<app::QrScanner>("ColoCourse", 1, 0, "QrScanner");
 #endif
