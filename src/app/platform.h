@@ -22,6 +22,11 @@ void platformRequestCameraPermission();
 // définitif (« ne plus demander »). No-op hors Android.
 void platformOpenAppSettings();
 
+// Publie le battement de cœur de l'app Qt (vivante + horodatage). Le job de synchro
+// différée s'en sert pour savoir s'il peut simplement diffuser un broadcast ou s'il
+// doit démarrer le service Qt court. No-op hors Android.
+void platformSetAppAlive(bool alive);
+
 // Notification système native. whenMs > 0 → horodatage affiché (heure de modif).
 // false → l'appelant retombe sur QSystemTrayIcon.
 bool platformNotify(const QString& title, const QString& body, qint64 whenMs = 0);

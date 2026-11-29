@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -125,6 +126,29 @@ public class Platform {
 
     public static void showNotification(Context ctx, String title, String body) {
         showNotification(ctx, title, body, 0L);
+    }
+
+    private static final String LIVENESS = "colo_liveness";
+
+    // Battement de cœur de l'app Qt. Le JobService différé tourne dans le process de
+    // l'app : il ne peut donc pas déduire d'un getRunningAppProcesses() si Qt est
+    // réellement chargé (le process existe parce que le job vient de le démarrer).
+    // L'app Qt publie donc sa vivacité, et le job s'y fie avant de démarrer le
+    // service court.
+    public static void setAppAlive(Context ctx, boolean alive) {
+        if (ctx == null) return;
+        ctx.getSharedPreferences(LIVENESS, Context.MODE_PRIVATE).edit()
+                .putBoolean("alive", alive)
+                .putLong("ts", System.currentTimeMillis())
+                .apply();
+    }
+
+    // Vivante si le dernier battement a moins de 12 min (battement toutes les 5 min).
+    public static boolean isQtAppAlive(Context ctx) {
+        if (ctx == null) return false;
+        SharedPreferences p = ctx.getSharedPreferences(LIVENESS, Context.MODE_PRIVATE);
+        return p.getBoolean("alive", false)
+                && System.currentTimeMillis() - p.getLong("ts", 0L) < 12 * 60_000L;
     }
 
     // Caméra (scan du QR d'appairage, photo de course). La demande passerait par
