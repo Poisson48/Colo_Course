@@ -44,6 +44,28 @@ void initNotifications()
         "(Landroid/content/Context;)V", ctx.object());
 }
 
+void platformRequestCameraPermission()
+{
+    const QJniObject ctx = androidContext();
+    if (!ctx.isValid())
+        return;
+
+    QJniObject::callStaticMethod<void>(
+        kPlatformClass, "requestCameraPermission",
+        "(Landroid/content/Context;)V", ctx.object());
+}
+
+void platformOpenAppSettings()
+{
+    const QJniObject ctx = androidContext();
+    if (!ctx.isValid())
+        return;
+
+    QJniObject::callStaticMethod<void>(
+        kPlatformClass, "openAppSettings",
+        "(Landroid/content/Context;)V", ctx.object());
+}
+
 bool platformNotify(const QString& title, const QString& body, qint64 whenMs)
 {
     const QJniObject ctx = androidContext();
@@ -213,6 +235,9 @@ void platformConfigurePush(const QString &baseUrl, const QStringList &topics,
 #else // !Q_OS_ANDROID
 
 void initNotifications() {}
+
+void platformRequestCameraPermission() {}
+void platformOpenAppSettings() {}
 
 bool platformNotify(const QString& title, const QString& body, qint64)
 {
