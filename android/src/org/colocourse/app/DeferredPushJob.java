@@ -102,8 +102,13 @@ public class DeferredPushJob extends JobService {
             sendBroadcast(new Intent(this, BackgroundSyncReceiver.class)
                     .setAction("org.colocourse.app.BACKGROUND_SYNC"));
         } else {
+            // Pendant l'exécution d'un job l'app est en allowlist temporaire : on peut
+            // démarrer le service. startForegroundService() est refusé depuis
+            // l'arrière-plan sur Android 12+ (ForegroundServiceStartNotAllowedException) ;
+            // startService() passe, et le service tente son startForeground() dans un
+            // try/catch.
             try {
-                startForegroundService(new Intent(this, BackgroundSyncService.class));
+                startService(new Intent(this, BackgroundSyncService.class));
             } catch (RuntimeException e) {
                 Log.w(TAG, "background sync service refusé", e);
             }
